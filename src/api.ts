@@ -1,6 +1,7 @@
 import type { ApiErrorBody, AuthResult, ChatResult, CreditCard, FinancialProfile, PurchaseAnalysis, Recommendation, User, WalletCard } from "./types"
 
 const API_URL = import.meta.env.VITE_API_URL ?? "/api/v1"
+export const SESSION_EXPIRED_EVENT = "savora:session-expired"
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {
@@ -15,7 +16,10 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   const response = await fetch(`${API_URL}${path}`, { ...options, headers })
   if (response.status === 204) return undefined as T
   const body = await response.json().catch(() => ({})) as { data?: T } & ApiErrorBody
-  if (!response.ok) throw new ApiError(response.status, body.error?.code ?? "REQUEST_FAILED", body.error?.message ?? "Something went wrong", body.error?.details)
+  if (!response.ok) {
+    if (response.status === 401 && token && path !== "/auth/logout") window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { token } }))
+    throw new ApiError(response.status, body.error?.code ?? "REQUEST_FAILED", body.error?.message ?? "Something went wrong", body.error?.details)
+  }
   return body.data as T
 }
 
