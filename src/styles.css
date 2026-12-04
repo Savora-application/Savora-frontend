@@ -907,3 +907,19 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .optional-details-body h3 {
   margin-top: 6px;
 }
+
+.savora-home-heading { margin-bottom: 34px; }
+.savora-home-heading h1 { max-width: 720px; }
+.savora-feature-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.savora-feature { display: flex; flex-direction: column; align-items: flex-start; gap: 15px; padding: clamp(22px,4vw,40px); }
+.savora-feature h2,.savora-feature p { margin: 0; }
+.savora-feature p { color: var(--muted); line-height: 1.6; flex: 1; }
+.savora-feature small,.savora-footnote { color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.savora-footnote { margin-top: 24px; }
+.embedded-assistant { margin-top: 28px; min-width: 0; }
+.embedded-assistant .assistant-page { min-height: 0; width: 100%; max-width: none; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); }
+.embedded-assistant .chat-body { min-height: 180px; }
+.embedded-assistant .chat-compose { position: static; }
+.banking-scenario { margin: 12px 0; padding: 12px; font-size: .88rem; overflow-wrap: anywhere; }
+.banking-scenario summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 700px) { .savora-feature-grid { grid-template-columns: 1fr; } .embedded-assistant .assistant-page { padding: 16px; } }

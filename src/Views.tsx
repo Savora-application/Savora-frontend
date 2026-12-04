@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react"
-import { ArrowRight, Bot, Check, ChevronRight, CreditCard as CardIcon, MessageCircle, Pencil, Plus, Send, Sparkles, Trash2, WalletCards, Zap } from "lucide-react"
+import { ArrowRight, Bot, Check, ChevronRight, MessageCircle, Pencil, Plus, Send, Sparkles, Trash2, WalletCards, Zap } from "lucide-react"
 import { api, ApiError } from "./api"
 import { Button, CardVisual, EmptyState, Field, LoadingBlock, Notice, SelectField, categories, money, nullablePercent, rewardRateLabel, titleCase } from "./components"
 import type { CreditCard, FinancialProfile, PurchaseAnalysis, Recommendation, User, WalletCard } from "./types"
@@ -10,58 +10,24 @@ export function Dashboard({ profile, wallet, loading, navigate }: ViewProps) {
   if (loading) return <LoadingBlock />
   const firstName = profile?.name.split(" ")[0] ?? "there"
   return <div className="page-content">
-    <header className="page-header">
-      <div>
-        <span className="eyebrow">Overview</span>
-        <h1>Hi, {firstName}.</h1>
-        <p>Keep your cards simple. Savora handles the reward math.</p>
-      </div>
-      <Button onClick={() => navigate("analyze")}>Analyze purchase</Button>
-    </header>
-
-    {!profile && <Notice type="info">Complete your profile to get personalized recommendations. <button className="link-button" onClick={() => navigate("profile")}>Set it up</button></Notice>}
-
-    <section className="metric-grid">
-      <article className="metric-card featured">
-        <span>Wallet</span>
-        <strong>{wallet.length}</strong>
-        <small>{wallet.length === 1 ? "card added" : "cards added"}</small>
+    <header className="page-header savora-home-heading"><div>
+      <span className="eyebrow">Your Savora</span>
+      <h1>Make every dollar work harder.</h1>
+      <p>Hi, {firstName}. Find the right cards, pay fewer fees and get more from purchases you already make.</p>
+    </div></header>
+    <section className="savora-feature-grid" aria-label="Choose what to do">
+      <article className="panel savora-feature"><div className="big-icon"><Sparkles /></div>
+        <h2>Find my best credit card</h2><p>Compare cards using your spending, savings, banking preferences and lifestyle.</p>
+        <Button onClick={() => navigate(profile ? "discover" : "profile")}>{profile ? "Analyze my profile" : "Set up my profile"}<ArrowRight size={17} /></Button>
+        {profile && <button className="link-button" onClick={() => navigate("profile")}>Update my financial profile</button>}
       </article>
-      <article className="metric-card">
-        <span>Annual fees</span>
-        <strong>{money(wallet.reduce((sum, item) => sum + Number(item.creditCard.annualFee ?? 0), 0))}</strong>
-        <small>Across your wallet</small>
-      </article>
-      <article className="metric-card">
-        <span>Next step</span>
-        <strong>{profile ? "Ready" : "Profile"}</strong>
-        <small>{profile ? "Get your top card picks" : "Add a few basic details"}</small>
+      <article className="panel savora-feature"><div className="big-icon"><Zap /></div>
+        <h2>Analyze a purchase</h2><p>Compare your existing cards and find out which one to use before you pay.</p>
+        <Button onClick={() => navigate(wallet.length ? "analyze" : "wallet")}>{wallet.length ? "Analyze purchase" : "Add my cards"}<ArrowRight size={17} /></Button>
+        <small>{wallet.length ? wallet.length + " card(s) in your wallet" : "Add card names only. No payment details required."}</small>
       </article>
     </section>
-
-    <section className="panel">
-      <div className="panel-heading">
-        <div><span className="eyebrow">Your cards</span><h2>Wallet</h2></div>
-        <button className="text-action" onClick={() => navigate("wallet")}>View all <ChevronRight size={16} /></button>
-      </div>
-      {wallet.length
-        ? <div className="wallet-preview">{wallet.slice(0, 3).map((item) =>
-            <div className="wallet-preview-row" key={item.id}>
-              <CardVisual card={item.creditCard} small />
-              <div><strong>{item.nickname || item.creditCard.name}</strong><small>{item.creditCard.issuer}</small></div>
-            </div>
-          )}</div>
-        : <EmptyState icon={<CardIcon />} title="No cards yet" copy="Add the card names you already use. No card numbers or account details." action={<Button onClick={() => navigate("wallet")}><Plus size={17} />Add a card</Button>} />}
-    </section>
-
-    <section className="quick-section">
-      <span className="eyebrow">Do something</span>
-      <div className="quick-grid">
-        <button onClick={() => navigate("analyze")}><Zap /><span><strong>Choose a card</strong><small>Best card for a purchase</small></span><ArrowRight /></button>
-        <button onClick={() => navigate("discover")}><Sparkles /><span><strong>Get recommendations</strong><small>Your top card picks</small></span><ArrowRight /></button>
-        <button onClick={() => navigate("assistant")}><MessageCircle /><span><strong>Ask Savora</strong><small>Simple answers about your cards</small></span><ArrowRight /></button>
-      </div>
-    </section>
+    <p className="savora-footnote">Estimates depend on the information you provide and the available card terms. Always confirm eligibility with the issuer.</p>
   </div>
 }
 
@@ -82,30 +48,45 @@ export function WalletView({ token, wallet, cards, loading, refresh }: ViewProps
   </div>
 }
 
-export function AnalyzerView({ token, wallet }: ViewProps) {
+export function AnalyzerView(props: ViewProps) {
+  const { token, wallet, navigate } = props
   const [merchant, setMerchant] = useState("")
   const [amount, setAmount] = useState("")
-  const [category, setCategory] = useState("groceries")
+  const [category, setCategory] = useState("")
   const [result, setResult] = useState<PurchaseAnalysis | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   async function analyze(event: FormEvent) { event.preventDefault(); setBusy(true); setError(""); try { setResult(await api.analyzePurchase(token, { merchant: merchant.trim() || undefined, amount: Number(amount), currency: "CAD", category })) } catch (caught) { setError(caught instanceof ApiError ? caught.message : "Unable to analyze this purchase") } finally { setBusy(false) } }
-  return <div className="page-content narrow"><header className="page-header"><div><span className="eyebrow">Smart spending</span><h1>Which card should I use?</h1><p>Tell us about your purchase. We’ll do the reward math.</p></div></header>
-    {!wallet.length && <Notice type="info">Add at least one card to your wallet before analyzing a purchase.</Notice>}
-    <form className="panel analyzer-form" onSubmit={analyze}><div className="form-row"><Field label="Purchase amount" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={(event) => setAmount(event.target.value)} required /><Field label="Merchant (optional)" placeholder="Where are you shopping?" maxLength={200} value={merchant} onChange={(event) => setMerchant(event.target.value)} /></div><SelectField label="Spending category" value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option value={item} key={item}>{titleCase(item)}</option>)}</SelectField>{error && <Notice>{error}</Notice>}<Button type="submit" busy={busy} disabled={!wallet.length}><Sparkles size={18} />Find my best card</Button></form>
-    {result && <section className="results"><span className="eyebrow">Your best match</span><article className="result-winner"><div className="winner-mark"><Check /></div><div><small>Use this card</small><h2>{result.recommendation.card.name}</h2><p>{result.recommendation.card.issuer} · {result.recommendation.card.network}</p></div><div className="winner-value"><small>Estimated reward value</small><strong>{result.recommendation.breakdown.valuationAvailable === false ? "Not valued" : money(result.recommendation.breakdown.estimatedValueCad ?? result.recommendation.breakdown.estimatedValue)}</strong><span>{result.recommendation.breakdown.valuationAvailable === false ? `${result.recommendation.breakdown.totalReward} ${result.recommendation.breakdown.rewardCurrency}` : "Calculated from your selected category"}</span></div></article>{result.alternatives.length > 0 && <div className="alternatives"><h3>How your other cards compare</h3>{result.alternatives.map((item, index) => <div key={item.card.id}><span>{index + 2}</span><div><strong>{item.card.name}</strong><small>{item.card.issuer}</small></div><b>{item.breakdown.valuationAvailable === false ? "Not valued" : money(item.breakdown.estimatedValueCad ?? item.breakdown.estimatedValue)}</b></div>)}</div>}</section>}
+  return <div className="page-content narrow"><header className="page-header"><div><span className="eyebrow">Smart spending</span><h1>Which card should I use?</h1><p>Compare estimated rewards for a Canadian-dollar purchase. Confirm merchant acceptance and reward caps before paying.</p></div></header>
+    {!wallet.length && <Notice type="info">Add at least one card to your wallet before analyzing a purchase. <button className="link-button" onClick={() => navigate("wallet")}>Add cards</button></Notice>}
+    <form className="panel analyzer-form" onSubmit={analyze}><div className="form-row"><Field label="Purchase amount" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={(event) => setAmount(event.target.value)} required /><Field label="Merchant (optional)" placeholder="Where are you shopping?" maxLength={200} value={merchant} onChange={(event) => setMerchant(event.target.value)} /></div><SelectField label="Spending category" value={category} required onChange={(event) => setCategory(event.target.value)}><option value="">Choose the likely merchant category</option>{categories.map((item) => <option value={item} key={item}>{titleCase(item)}</option>)}</SelectField>{error && <Notice>{error}</Notice>}<Button type="submit" busy={busy} disabled={!wallet.length}><Sparkles size={18} />Find my best card</Button></form>
+    {result && <section className="results"><span className="eyebrow">Your best match</span><article className="result-winner"><div className="winner-mark"><Check /></div><div><small>Use this card</small><h2>{result.recommendation.card.name}</h2><p>{result.recommendation.card.issuer} · {result.recommendation.card.network}</p></div><div className="winner-value"><small>Estimated reward value</small><strong>{result.recommendation.breakdown.valuationAvailable === false ? "Not valued" : money(result.recommendation.breakdown.estimatedValueCad ?? result.recommendation.breakdown.estimatedValue)}</strong><span>{result.recommendation.breakdown.valuationAvailable === false ? `${result.recommendation.breakdown.totalReward} ${result.recommendation.breakdown.rewardCurrency}` : "Based on selected category; acceptance and prior cap usage are not verified"}</span></div></article>{result.alternatives.length > 0 && <div className="alternatives"><h3>How your other cards compare</h3>{result.alternatives.map((item, index) => <div key={item.card.id}><span>{index + 2}</span><div><strong>{item.card.name}</strong><small>{item.card.issuer}</small></div><b>{item.breakdown.valuationAvailable === false ? "Not valued" : money(item.breakdown.estimatedValueCad ?? item.breakdown.estimatedValue)}</b></div>)}</div>}<div className="embedded-assistant"><AssistantView {...props} /></div></section>}
   </div>
 }
 
-export function DiscoverView({ token, profile, loading, navigate }: ViewProps) {
+export function DiscoverView(props: ViewProps) {
+  const { token, profile, loading, navigate } = props
   const [items, setItems] = useState<Recommendation[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   async function load() { setBusy(true); setError(""); try { setItems(await api.recommendations(token)) } catch (caught) { setError(caught instanceof ApiError ? caught.message : "Unable to load recommendations") } finally { setBusy(false) } }
   if (loading) return <LoadingBlock />
-  return <div className="page-content"><header className="page-header"><div><span className="eyebrow">Recommendations</span><h1>Your top cards.</h1><p>Based on the information you entered.</p></div>{profile && <Button onClick={load} busy={busy}><Sparkles size={18} />{items ? "Refresh picks" : "Get my picks"}</Button>}</header>
-    {!profile ? <div className="panel"><EmptyState icon={<Sparkles />} title="Tell us about your goals first" copy="Your profile gives Savora the information it needs to compare cards for your spending." action={<Button onClick={() => navigate("profile")}>Complete profile</Button>} /></div> : <>{error && <Notice>{error}</Notice>}{items === null ? <div className="discover-hero panel"><div className="big-icon"><Sparkles /></div><h2>Three simple picks.</h2><p>Savora compares the numbers and shows the strongest matches.</p><Button onClick={load} busy={busy}>Show my picks <ArrowRight size={18} /></Button></div> : items.length ? <div className="recommendation-grid">{items.map((item) => <article className={`panel recommendation-card ${item.rank === 1 ? "top" : ""}`} key={item.card.id}><div className="recommendation-rank">#{item.rank}{item.rank === 1 && <span>Best match</span>}</div><div><span className="eyebrow">{item.card.issuer}</span><h2>{item.card.name}</h2><p>{item.card.network}</p></div><div className="annual-value"><small>Estimated annual value</small><strong>{money(item.estimatedOngoingValue ?? item.estimatedAnnualValue)}</strong><span>Rewards {money(item.estimatedRewards)} · Fee {money(item.effectiveAnnualFee ?? item.annualFee)}</span>{item.firstYearValue !== null && item.firstYearValue !== undefined && <span>Estimated first year: {money(item.firstYearValue)}</span>}</div><div className="reason-list"><span><Check size={15} />Eligibility: {titleCase(item.eligibility.toLowerCase())}</span>{item.reasons.map((reason) => <span key={reason}><Check size={15} />{reason}</span>)}{item.drawbacks.map((drawback) => <span className="drawback" key={drawback}>− {drawback}</span>)}</div>{item.card.applicationUrl && <a className="button secondary" href={item.card.applicationUrl} target="_blank" rel="noreferrer">View card <ArrowRight size={16} /></a>}</article>)}</div> : <div className="panel"><EmptyState icon={<Check />} title="Your wallet has it covered" copy="There are no additional active cards to recommend right now." /></div>}</>}
+  return <div className="page-content"><header className="page-header"><div><span className="eyebrow">Recommendations</span><h1>Find my best credit card.</h1><p>Personalized estimates based on your financial profile.</p><button className="link-button" onClick={() => navigate("profile")}>Edit financial profile</button></div>{profile && <Button onClick={load} busy={busy}><Sparkles size={18} />{items ? "Refresh picks" : "Get my picks"}</Button>}</header>
+    {!profile ? <div className="panel"><EmptyState icon={<Sparkles />} title="Tell us about your goals first" copy="Your profile gives Savora the information it needs to compare cards for your spending." action={<Button onClick={() => navigate("profile")}>Complete profile</Button>} /></div> : <>{error && <Notice>{error}</Notice>}{items === null ? <div className="discover-hero panel"><div className="big-icon"><Sparkles /></div><h2>Three simple picks.</h2><p>Savora compares the numbers and shows the strongest matches.</p><Button onClick={load} busy={busy}>Show my picks <ArrowRight size={18} /></Button></div> : items.length ? <div className="recommendation-grid">{items.map((item) => <article className={`panel recommendation-card ${item.rank === 1 ? "top" : ""}`} key={item.card.id}><div className="recommendation-rank">#{item.rank}{item.rank === 1 && <span>Best match</span>}</div><div><span className="eyebrow">{item.card.issuer}</span><h2>{item.card.name}</h2><p>{item.card.network}</p></div><div className="annual-value"><small>Estimated annual value</small><strong>{money(item.estimatedOngoingValue ?? item.estimatedAnnualValue)}</strong><span>Rewards {money(item.estimatedRewards)} · Fee {money(item.effectiveAnnualFee ?? item.annualFee)}</span>{item.firstYearValue !== null && item.firstYearValue !== undefined && <span>Estimated first year: {money(item.firstYearValue)}</span>}</div><div className="reason-list"><span><Check size={15} />Eligibility: {titleCase(item.eligibility.toLowerCase())}</span>{item.reasons.map((reason) => <span key={reason}><Check size={15} />{reason}</span>)}{item.drawbacks.map((drawback) => <span className="drawback" key={drawback}>− {drawback}</span>)}</div><BankingScenario scenario={item.bankingSwitchScenario} />{item.card.applicationUrl && <a className="button secondary" href={item.card.applicationUrl} target="_blank" rel="noreferrer">View card <ArrowRight size={16} /></a>}</article>)}</div> : <div className="panel"><EmptyState icon={<Check />} title="Your wallet has it covered" copy="There are no additional active cards to recommend right now." /></div>}{items && items.length > 0 && <div className="embedded-assistant"><AssistantView {...props} /></div>}</>}
   </div>
+}
+
+function BankingScenario({ scenario }: { scenario: Recommendation["bankingSwitchScenario"] }) {
+  if (!scenario || scenario.status !== "POTENTIALLY_ELIGIBLE") return null
+  return <details className="optional-details banking-scenario">
+    <summary>Potential banking fee rebate</summary>
+    <p>{scenario.bankingPackage?.name ?? "Banking package"} · hypothetical only</p>
+    <p>Required balance: {scenario.requiredMinimumBalanceCad == null ? "Unknown" : money(scenario.requiredMinimumBalanceCad)}</p>
+    <p>Potential card fee rebate: {scenario.cardFeeRebateCad == null ? "Unknown" : money(scenario.cardFeeRebateCad)}</p>
+    <p>Estimated lost annual interest: {scenario.estimatedLostInterestCad == null ? "Not enough information" : money(scenario.estimatedLostInterestCad)}</p>
+    <strong>Estimated annual improvement: {scenario.estimatedAnnualImprovementCad == null ? "Not enough information" : money(scenario.estimatedAnnualImprovementCad)}</strong>
+    <p className="section-copy">{scenario.opportunityCostAssumption ?? "This is a conditional rebate, not proof that switching banks saves money."}</p>
+  </details>
 }
 
 const emptyProfile: Omit<FinancialProfile, "id" | "userId"> = {
@@ -214,6 +195,9 @@ export function ProfileView({ token, user, profile, loading, refresh, onAccountD
           ...form.additionalPreferences,
           approximateSavingsCad: numberValue(form.additionalPreferences.approximateSavingsCad),
           maxAnnualFeeCad: numberValue(form.additionalPreferences.maxAnnualFeeCad),
+          maxMaintainableBalanceCad: numberValue(form.additionalPreferences.maxMaintainableBalanceCad),
+          currentSavingsInterestPct: numberValue(form.additionalPreferences.currentSavingsInterestPct),
+          currentMonthlyBankFeeCad: numberValue(form.additionalPreferences.currentMonthlyBankFeeCad),
         },
       })
       await refresh()
@@ -281,11 +265,11 @@ export function ProfileView({ token, user, profile, loading, refresh, onAccountD
       </div>
 
       <h3>Income & savings</h3>
-      <p className="section-copy">Approximate amounts are enough. We never ask where the money is held.</p>
+      <p className="section-copy">Approximate amounts are enough. Exclude money reserved for emergencies or upcoming expenses.</p>
       <div className="form-row three">
         <Field label="Annual personal income" type="number" min="0" step="100" value={form.annualPersonalIncome ?? ""} onChange={(event) => update("annualPersonalIncome", event.target.value)} placeholder="$0" />
         <Field label="Annual household income (optional)" type="number" min="0" step="100" value={form.annualHouseholdIncome ?? ""} onChange={(event) => update("annualHouseholdIncome", event.target.value)} placeholder="$0" />
-        <Field label="Approximate savings" type="number" min="0" step="100" value={form.additionalPreferences.approximateSavingsCad ?? ""} onChange={(event) => setForm((current) => ({ ...current, additionalPreferences: { ...current.additionalPreferences, approximateSavingsCad: Number(event.target.value) || undefined } }))} placeholder="$0" />
+        <Field label="Accessible savings (CAD)" type="number" min="0" step="100" value={form.additionalPreferences.approximateSavingsCad ?? ""} onChange={(event) => setForm((current) => ({ ...current, additionalPreferences: { ...current.additionalPreferences, approximateSavingsCad: numberValue(event.target.value) } }))} placeholder="$0" />
       </div>
 
       <h3>Which banks do you use?</h3>
@@ -299,6 +283,19 @@ export function ProfileView({ token, user, profile, loading, refresh, onAccountD
         })}
       </div>
 
+      <h3>Reduce banking and card fees</h3>
+      <p className="section-copy">Some bank packages offer annual card fee rebates. Savora compares potential savings with the interest you may give up.</p>
+      <div className="form-row">
+            <SelectField label="Would you move accessible savings to another bank?" value={form.additionalPreferences.willingToSwitchBanks ? "yes" : "no"} onChange={(event) => setForm((current) => ({ ...current, additionalPreferences: { ...current.additionalPreferences, willingToSwitchBanks: event.target.value === "yes" } }))}>
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+            </SelectField>
+          </div>
+      {form.additionalPreferences.willingToSwitchBanks && <div className="form-row three">
+        <Field label="Maximum balance you would move (CAD)" type="number" min="0" step="1" value={form.additionalPreferences.maxMaintainableBalanceCad ?? ""} onChange={(event) => setForm(current => ({ ...current, additionalPreferences: { ...current.additionalPreferences, maxMaintainableBalanceCad: numberValue(event.target.value) } }))} />
+        <Field label="Current savings interest (%)" type="number" min="0" max="100" step="0.01" value={form.additionalPreferences.currentSavingsInterestPct ?? ""} onChange={(event) => setForm(current => ({ ...current, additionalPreferences: { ...current.additionalPreferences, currentSavingsInterestPct: numberValue(event.target.value) } }))} />
+        <Field label="Current monthly bank fee (CAD)" type="number" min="0" step="0.01" value={form.additionalPreferences.currentMonthlyBankFeeCad ?? ""} onChange={(event) => setForm(current => ({ ...current, additionalPreferences: { ...current.additionalPreferences, currentMonthlyBankFeeCad: numberValue(event.target.value) } }))} />
+      </div>}
       <h3>Typical monthly spending</h3>
       <p className="section-copy">Rough estimates are fine. Enter only the categories you regularly use.</p>
       <div className="form-row three spending-grid">
@@ -343,13 +340,6 @@ export function ProfileView({ token, user, profile, loading, refresh, onAccountD
             </SelectField>
           </div>}
 
-          <div className="form-row">
-            <SelectField label="Would you consider switching banks?" value={form.additionalPreferences.willingToSwitchBanks ? "yes" : "no"} onChange={(event) => setForm((current) => ({ ...current, additionalPreferences: { ...current.additionalPreferences, willingToSwitchBanks: event.target.value === "yes" } }))}>
-              <option value="no">No</option>
-              <option value="yes">Yes</option>
-            </SelectField>
-          </div>
-
           <h3>Goals</h3>
           <div className="choice-grid">
             {goalOptions.map((goal) => <button type="button" className={form.financialGoals.includes(goal) ? "selected" : ""} onClick={() => toggleGoal(goal)} key={goal}>
@@ -392,6 +382,6 @@ export function AssistantView({ token }: ViewProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   async function send(event: FormEvent) { event.preventDefault(); const message = text.trim(); if (!message) return; setMessages((items) => [...items, { role: "user", content: message }]); setText(""); setBusy(true); setError(""); try { const result = await api.chat(token, message, conversationId); setConversationId(result.conversationId); setMessages((items) => [...items, { role: "assistant", content: result.message }]) } catch (caught) { const detail = caught instanceof ApiError && caught.status === 404 ? "The AI assistant is not enabled on this server." : caught instanceof ApiError ? caught.message : "Unable to reach the assistant"; setError(detail) } finally { setBusy(false) } }
-  const prompts = ["Which reward categories should I focus on?", "How can I get more value from my wallet?", "Should I consider a card with an annual fee?"]
-  return <div className="assistant-page"><header className="assistant-header"><div className="bot-avatar"><Bot /></div><div><span className="eyebrow">Savora assistant</span><h1>Ask about your wallet</h1></div><span className="status"><i />AI-powered</span></header><div className="chat-body">{messages.length === 0 ? <div className="chat-welcome"><div className="big-icon"><Sparkles /></div><h2>What can I help you figure out?</h2><p>I can use your Savora profile, wallet, and recommendations to help you make sense of your options.</p><div>{prompts.map((prompt) => <button key={prompt} onClick={() => setText(prompt)}>{prompt}<ArrowRight size={15} /></button>)}</div></div> : <div className="messages">{messages.map((message, index) => <div className={`message ${message.role}`} key={index}>{message.role === "assistant" && <span><Bot size={17} /></span>}<p>{message.content}</p></div>)}</div>}{error && <Notice onClose={() => setError("")}>{error}</Notice>}</div><form className="chat-compose" onSubmit={send}><input aria-label="Message Savora" placeholder="Ask Savora anything about your cards..." maxLength={4000} value={text} onChange={(event) => setText(event.target.value)} /><Button type="submit" busy={busy} disabled={!text.trim()} aria-label="Send message"><Send size={18} /></Button></form><p className="ai-disclaimer">Savora can make mistakes. Verify important financial decisions.</p></div>
+  const prompts = ["Give me three short suggestions to improve my card benefits.", "Should I consider a card with an annual fee?", "Would moving savings actually save me money?"]
+  return <div className="assistant-page"><header className="assistant-header"><div className="bot-avatar"><Bot /></div><div><span className="eyebrow">Savora assistant</span><h1>Ask Savora <MessageCircle size={17} /></h1></div><span className="status"><i />AI-powered</span></header><div className="chat-body">{messages.length === 0 ? <div className="chat-welcome"><div className="big-icon"><Sparkles /></div><h2>What can I help you figure out?</h2><p>I can use your Savora profile, wallet, and recommendations to help you make sense of your options.</p><div>{prompts.map((prompt) => <button key={prompt} onClick={() => setText(prompt)}>{prompt}<ArrowRight size={15} /></button>)}</div></div> : <div className="messages">{messages.map((message, index) => <div className={`message ${message.role}`} key={index}>{message.role === "assistant" && <span><Bot size={17} /></span>}<p>{message.content}</p></div>)}</div>}{error && <Notice onClose={() => setError("")}>{error}</Notice>}</div><form className="chat-compose" onSubmit={send}><input aria-label="Message Savora" placeholder="Ask Savora anything about your cards..." maxLength={4000} value={text} onChange={(event) => setText(event.target.value)} /><Button type="submit" busy={busy} disabled={!text.trim()} aria-label="Send message"><Send size={18} /></Button></form><p className="ai-disclaimer">Savora can make mistakes. Verify important financial decisions.</p></div>
 }

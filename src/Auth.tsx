@@ -29,10 +29,10 @@ export default function Auth({ onAuthenticated }: { onAuthenticated: (result: Au
       <Logo />
       <div className="auth-pitch">
         <span className="eyebrow">Savora</span>
-        <h1>Use the right card. Every time.</h1>
-        <p>Simple card recommendations and reward comparisons, based only on the information you choose to enter.</p>
+        <h1>Make every dollar work harder.</h1>
+        <p>Find credit cards that fit your spending and banking needs, then choose the right card for each purchase.</p>
         <div className="auth-benefits">
-          <div><ShieldCheck /><span><strong>Private by design</strong><small>No bank logins, account numbers, or card numbers.</small></span></div>
+          <div><ShieldCheck /><span><strong>No payment credentials required</strong><small>No bank logins, account numbers, or card numbers.</small></span></div>
         </div>
       </div>
       <p className="auth-foot">Built for Canada.</p>
@@ -48,7 +48,7 @@ export default function Auth({ onAuthenticated }: { onAuthenticated: (result: Au
           <Field label="Password" type="password" placeholder="At least 12 characters" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={12} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} required hint={mode === "register" ? "Use 12 or more characters" : undefined} />
           <Button type="submit" busy={busy}>{mode === "login" ? "Sign in" : "Create account"}<ArrowRight size={18} /></Button>
         </form>
-        <p className="terms">By continuing, you agree to Savora’s Terms and Privacy Policy.</p>
+        <p className="terms">Savora provides estimates, not guaranteed rewards or card approval.</p>
       </div>
     </section>
   </main>
