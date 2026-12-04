@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { ArrowRight, ShieldCheck } from "lucide-react"
 import { api, ApiError } from "./api"
 import { Button, Field, Logo, Notice } from "./components"
+import { MoneyMoment } from "./MoneyMoment"
 import type { AuthResult } from "./types"
 
 export default function Auth({ onAuthenticated }: { onAuthenticated: (result: AuthResult) => void }) {
@@ -28,14 +29,14 @@ export default function Auth({ onAuthenticated }: { onAuthenticated: (result: Au
     <section className="auth-story">
       <Logo />
       <div className="auth-pitch">
-        <span className="eyebrow">Savora</span>
-        <h1>Make every dollar work harder.</h1>
+        <span className="auth-kicker">SMARTER SPENDING · CANADA</span>
+        <h1>Good cards.<br/><em>Better choices.</em></h1>
         <p>Find credit cards that fit your spending and banking needs, then choose the right card for each purchase.</p>
         <div className="auth-benefits">
           <div><ShieldCheck /><span><strong>No payment credentials required</strong><small>No bank logins, account numbers, or card numbers.</small></span></div>
         </div>
       </div>
-      <p className="auth-foot">Built for Canada.</p>
+      <MoneyMoment compact /><p className="auth-foot">Built for Canada. No unnecessary spending required.</p>
     </section>
     <section className="auth-panel">
       <div className="auth-form-wrap">
