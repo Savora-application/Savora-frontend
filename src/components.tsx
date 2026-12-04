@@ -8,7 +8,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
 }
 
 export function Button({ children, variant = "primary", busy, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger"; busy?: boolean }) {
-  return <button {...props} className={`button ${variant} ${props.className ?? ""}`} disabled={props.disabled || busy}>{busy ? <LoaderCircle className="spin" size={18} /> : children}</button>
+  return <button {...props} className={`button ${variant} ${props.className ?? ""}`} aria-busy={Boolean(busy)} aria-label={busy ? props["aria-label"] ?? "Working" : props["aria-label"]} disabled={props.disabled || busy}>{busy ? <LoaderCircle className="spin" size={18} /> : children}</button>
 }
 
 export function Field({ label, hint, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
