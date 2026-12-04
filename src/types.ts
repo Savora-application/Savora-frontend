@@ -80,6 +80,9 @@ export type FinancialProfile = {
     willingToSwitchBanks?: boolean
     approximateSavingsCad?: number
     maxAnnualFeeCad?: number
+    maxMaintainableBalanceCad?: number
+    currentSavingsInterestPct?: number
+    currentMonthlyBankFeeCad?: number
   }
 }
 
@@ -133,7 +136,15 @@ export type Recommendation = {
     status: "ELIGIBLE" | "INELIGIBLE" | "UNKNOWN" | null
     amount: number | null
   }
-  bankingSwitchScenario?: unknown
+  bankingSwitchScenario?: {
+    status: string
+    bankingPackage?: { name: string } | null
+    requiredMinimumBalanceCad?: number | null
+    cardFeeRebateCad?: number | null
+    estimatedLostInterestCad?: number | null
+    estimatedAnnualImprovementCad?: number | null
+    opportunityCostAssumption?: string
+  } | null
   reasons: string[]
   drawbacks: string[]
 }

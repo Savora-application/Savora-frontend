@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useState } from "react"
-import { Bot, ChevronDown, Compass, Gauge, LogOut, Menu, UserRound, WalletCards, X, Zap } from "lucide-react"
+import { ChevronDown, Compass, Gauge, LogOut, Menu, UserRound, WalletCards, X, Zap } from "lucide-react"
 import { api, ApiError } from "./api"
 import Auth from "./Auth"
 import { Logo } from "./components"
-import { AnalyzerView, AssistantView, Dashboard, DiscoverView, ProfileView, WalletView, type ViewProps } from "./Views"
+import { AnalyzerView, Dashboard, DiscoverView, ProfileView, WalletView, type ViewProps } from "./Views"
 import type { AuthResult, CreditCard, FinancialProfile, User, WalletCard } from "./types"
 
 const TOKEN_KEY = "savora_access_token"
 const navItems = [
-  { id: "dashboard", label: "Overview", icon: Gauge },
-  { id: "wallet", label: "Wallet", icon: WalletCards },
-  { id: "analyze", label: "Purchase", icon: Zap },
-  { id: "discover", label: "Recommendations", icon: Compass },
-  { id: "assistant", label: "Ask Savora", icon: Bot }
+  { id: "dashboard", label: "Home", icon: Gauge },
+  { id: "discover", label: "Find my best card", icon: Compass },
+  { id: "analyze", label: "Purchase analyzer", icon: Zap },
+  { id: "wallet", label: "My cards", icon: WalletCards }
 ]
 
 export default function App() {
@@ -68,7 +67,6 @@ export default function App() {
     wallet: <WalletView {...props} />,
     analyze: <AnalyzerView {...props} />,
     discover: <DiscoverView {...props} />,
-    assistant: <AssistantView {...props} />,
     profile: <ProfileView {...props} />
   }
   const displayName = profile?.name || user.email.split("@")[0]
@@ -76,7 +74,7 @@ export default function App() {
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
       <div className="sidebar-top"><Logo /><button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X /></button></div>
-      <nav>{navItems.map((item) => <button key={item.id} className={page === item.id ? "active" : ""} onClick={() => navigate(item.id)}><item.icon size={19} /><span>{item.label}</span>{item.id === "assistant" && <b>AI</b>}</button>)}</nav>
+      <nav>{navItems.map((item) => <button key={item.id} className={page === item.id ? "active" : ""} onClick={() => navigate(item.id)}><item.icon size={19} /><span>{item.label}</span></button>)}</nav>
       <div className="sidebar-bottom"><button className={`user-menu ${page === "profile" ? "active" : ""}`} onClick={() => navigate("profile")}><span className="avatar">{displayName.charAt(0).toUpperCase()}</span><span><strong>{displayName}</strong><small>{user.email}</small></span><ChevronDown size={15} /></button><button className="logout" onClick={signOut}><LogOut size={17} />Sign out</button></div>
     </aside>
     {mobileOpen && <button className="scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation" />}
