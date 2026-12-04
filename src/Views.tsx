@@ -72,7 +72,7 @@ export function DiscoverView(props: ViewProps) {
   async function load() { setBusy(true); setError(""); try { setItems(await api.recommendations(token)) } catch (caught) { setError(caught instanceof ApiError ? caught.message : "Unable to load recommendations") } finally { setBusy(false) } }
   if (loading) return <LoadingBlock />
   return <div className="page-content"><header className="page-header"><div><span className="eyebrow">Recommendations</span><h1>Find my best credit card.</h1><p>Personalized estimates based on your financial profile.</p><button className="link-button" onClick={() => navigate("profile")}>Edit financial profile</button></div>{profile && <Button onClick={load} busy={busy}><Sparkles size={18} />{items ? "Refresh picks" : "Get my picks"}</Button>}</header>
-    {!profile ? <div className="panel"><EmptyState icon={<Sparkles />} title="Tell us about your goals first" copy="Your profile gives Savora the information it needs to compare cards for your spending." action={<Button onClick={() => navigate("profile")}>Complete profile</Button>} /></div> : <>{error && <Notice>{error}</Notice>}{items === null ? <div className="discover-hero panel"><div className="big-icon"><Sparkles /></div><h2>Three simple picks.</h2><p>Savora compares the numbers and shows the strongest matches.</p><Button onClick={load} busy={busy}>Show my picks <ArrowRight size={18} /></Button></div> : items.length ? <div className="recommendation-grid">{items.map((item) => <article className={`panel recommendation-card ${item.rank === 1 ? "top" : ""}`} key={item.card.id}><div className="recommendation-rank">#{item.rank}{item.rank === 1 && <span>Best match</span>}</div><div><span className="eyebrow">{item.card.issuer}</span><h2>{item.card.name}</h2><p>{item.card.network}</p></div><div className="annual-value"><small>Estimated annual value</small><strong>{money(item.estimatedOngoingValue ?? item.estimatedAnnualValue)}</strong><span>Rewards {money(item.estimatedRewards)} · Fee {money(item.effectiveAnnualFee ?? item.annualFee)}</span>{item.firstYearValue !== null && item.firstYearValue !== undefined && <span>Estimated first year: {money(item.firstYearValue)}</span>}</div><div className="reason-list"><span><Check size={15} />Eligibility: {titleCase(item.eligibility.toLowerCase())}</span>{item.reasons.map((reason) => <span key={reason}><Check size={15} />{reason}</span>)}{item.drawbacks.map((drawback) => <span className="drawback" key={drawback}>− {drawback}</span>)}</div><BankingScenario scenario={item.bankingSwitchScenario} />{item.card.applicationUrl && <a className="button secondary" href={item.card.applicationUrl} target="_blank" rel="noreferrer">View card <ArrowRight size={16} /></a>}</article>)}</div> : <div className="panel"><EmptyState icon={<Check />} title="Your wallet has it covered" copy="There are no additional active cards to recommend right now." /></div>}{items && items.length > 0 && <div className="embedded-assistant"><AssistantView {...props} /></div>}</>}
+    {!profile ? <div className="panel"><EmptyState icon={<Sparkles />} title="Tell us about your goals first" copy="Your profile gives Savora the information it needs to compare cards for your spending." action={<Button onClick={() => navigate("profile")}>Complete profile</Button>} /></div> : <>{error && <Notice>{error}</Notice>}{items === null ? <div className="discover-hero panel"><div className="big-icon"><Sparkles /></div><h2>Three simple picks.</h2><p>Savora compares the numbers and shows the strongest matches.</p><Button onClick={load} busy={busy}>Show my picks <ArrowRight size={18} /></Button></div> : items.length ? <div className="recommendation-grid">{items.map((item) => <article className={`panel recommendation-card ${item.rank === 1 ? "top" : ""}`} key={item.card.id}><div className="recommendation-rank">#{item.rank}{item.rank === 1 && <span>Best match</span>}</div><div><span className="eyebrow">{item.card.issuer}</span><h2>{item.card.name}</h2><p>{item.card.network}</p></div><div className="annual-value"><small>Estimated annual net value</small><strong>{money(item.estimatedOngoingValue ?? item.estimatedAnnualValue)}</strong><span>Rewards {money(item.estimatedRewards)} · Fee {money(item.effectiveAnnualFee ?? item.annualFee)}</span>{item.firstYearValue !== null && item.firstYearValue !== undefined && <span>Estimated first year (before potential banking changes): {money(item.firstYearValue)}</span>}</div><div className="reason-list"><span><Check size={15} />{item.alreadyOwned ? "Already in your wallet" : `Eligibility: ${titleCase(item.eligibility.toLowerCase())}`}</span>{item.reasons.map((reason) => <span key={reason}><Check size={15} />{reason}</span>)}{item.drawbacks.map((drawback) => <span className="drawback" key={drawback}>− {drawback}</span>)}</div><BankingScenario scenario={item.bankingSwitchScenario} />{item.card.applicationUrl && <a className="button secondary" href={item.card.applicationUrl} target="_blank" rel="noreferrer">View card <ArrowRight size={16} /></a>}</article>)}</div> : <div className="panel"><EmptyState icon={<Check />} title="No comparable recommendations" copy="Some card terms or reward valuations may be missing. Check your profile and ask Savora for details." /></div>}{items && items.length > 0 && <div className="embedded-assistant"><AssistantView {...props} /></div>}</>}
   </div>
 }
 
@@ -81,7 +81,7 @@ function BankingScenario({ scenario }: { scenario: Recommendation["bankingSwitch
   return <details className="optional-details banking-scenario">
     <summary>Potential banking fee rebate</summary>
     <p>{scenario.bankingPackage?.name ?? "Banking package"} · hypothetical only</p>
-    <p>Required balance: {scenario.requiredMinimumBalanceCad == null ? "Unknown" : money(scenario.requiredMinimumBalanceCad)}</p>
+    <p>Balance for modeled banking fee waiver: {scenario.requiredMinimumBalanceCad == null ? "Unknown" : money(scenario.requiredMinimumBalanceCad)}</p>
     <p>Potential card fee rebate: {scenario.cardFeeRebateCad == null ? "Unknown" : money(scenario.cardFeeRebateCad)}</p>
     <p>Estimated lost annual interest: {scenario.estimatedLostInterestCad == null ? "Not enough information" : money(scenario.estimatedLostInterestCad)}</p>
     <strong>Estimated annual improvement: {scenario.estimatedAnnualImprovementCad == null ? "Not enough information" : money(scenario.estimatedAnnualImprovementCad)}</strong>
@@ -123,7 +123,7 @@ const profileSpendCategories = [
   ["other", "Other"],
 ] as const
 
-export function ProfileView({ token, user, profile, loading, refresh, onAccountDeleted }: ViewProps) {
+export function ProfileView({ token, user, profile, cards, loading, refresh, onAccountDeleted }: ViewProps) {
   const initial = useMemo(() => profile
     ? {
         ...emptyProfile,
@@ -165,6 +165,10 @@ export function ProfileView({ token, user, profile, loading, refresh, onAccountD
       else next[slug] = { hasAccount: true }
       return { ...current, bankingRelationships: next }
     })
+  }
+
+  function updateBank(slug: string, patch: Partial<NonNullable<FinancialProfile["bankingRelationships"][string]>>) {
+    setForm(current => ({ ...current, bankingRelationships: { ...current.bankingRelationships, [slug]: { ...current.bankingRelationships[slug], hasAccount: true, ...patch } } }))
   }
 
   function updateSpend(category: string, value: string) {
@@ -283,7 +287,28 @@ export function ProfileView({ token, user, profile, loading, refresh, onAccountD
         })}
       </div>
 
+      {bankOptions.filter(([slug]) => form.bankingRelationships[slug]?.hasAccount).map(([slug,label]) => {
+        const relationship = form.bankingRelationships[slug]
+        const packages = Array.from(new Map(cards.filter(card => card.issuerSlug === slug).flatMap(card => (card.feeRebateRules ?? []).map(rule => [rule.bankingPackage.slug, rule.bankingPackage.name] as const))).entries())
+        if (!relationship) return null
+        return <div className="optional-details banking-scenario" key={slug}>
+          <h3>{label} account details</h3>
+          <SelectField label="Current bank package" value={relationship.packageSlug ?? ""} onChange={event => updateBank(slug,{packageSlug:event.target.value || undefined})}>
+            <option value="">Not sure / not listed</option>
+            {packages.map(([key,name]) => <option key={key} value={key}>{name}</option>)}
+            <option value="other">Other / regular savings account</option>
+          </SelectField>
+          <div className="form-row">
+            <Field label="Minimum daily chequing balance (CAD)" type="number" min="0" value={relationship.maintainedDailyBalance ?? ""} onChange={event => updateBank(slug,{maintainedDailyBalance:numberValue(event.target.value)})}/>
+            <Field label="Qualifying combined balance (CAD)" type="number" min="0" value={relationship.combinedBalance ?? ""} onChange={event => updateBank(slug,{combinedBalance:numberValue(event.target.value),eligibleBalance:numberValue(event.target.value)})}/>
+          </div>
+          <SelectField label="Is the card fee rebate available (not used for another card)?" value={relationship.cardFeeRebateAvailable === undefined ? "" : relationship.cardFeeRebateAvailable ? "yes" : "no"} onChange={event => updateBank(slug,{cardFeeRebateAvailable:event.target.value === "" ? undefined : event.target.value === "yes"})}>
+            <option value="">Not sure</option><option value="yes">Yes</option><option value="no">No, already used</option>
+          </SelectField>
+        </div>
+      })}
       <h3>Reduce banking and card fees</h3>
+      <SelectField label="Would you consider upgrading your current bank package?" value={form.additionalPreferences.willingToUpgradeBankPackage ? "yes" : "no"} onChange={event => setForm(current => ({...current,additionalPreferences:{...current.additionalPreferences,willingToUpgradeBankPackage:event.target.value === "yes"}}))}><option value="no">No</option><option value="yes">Yes</option></SelectField>
       <p className="section-copy">Some bank packages offer annual card fee rebates. Savora compares potential savings with the interest you may give up.</p>
       <div className="form-row">
             <SelectField label="Would you move accessible savings to another bank?" value={form.additionalPreferences.willingToSwitchBanks ? "yes" : "no"} onChange={(event) => setForm((current) => ({ ...current, additionalPreferences: { ...current.additionalPreferences, willingToSwitchBanks: event.target.value === "yes" } }))}>
@@ -291,10 +316,10 @@ export function ProfileView({ token, user, profile, loading, refresh, onAccountD
               <option value="yes">Yes</option>
             </SelectField>
           </div>
-      {form.additionalPreferences.willingToSwitchBanks && <div className="form-row three">
-        <Field label="Maximum balance you would move (CAD)" type="number" min="0" step="1" value={form.additionalPreferences.maxMaintainableBalanceCad ?? ""} onChange={(event) => setForm(current => ({ ...current, additionalPreferences: { ...current.additionalPreferences, maxMaintainableBalanceCad: numberValue(event.target.value) } }))} />
+      {(form.additionalPreferences.willingToSwitchBanks || form.additionalPreferences.willingToUpgradeBankPackage) && <div className="form-row three">
+        <Field label="Maximum savings you would maintain (CAD)" type="number" min="0" step="1" value={form.additionalPreferences.maxMaintainableBalanceCad ?? ""} onChange={(event) => setForm(current => ({ ...current, additionalPreferences: { ...current.additionalPreferences, maxMaintainableBalanceCad: numberValue(event.target.value) } }))} />
         <Field label="Current savings interest (%)" type="number" min="0" max="100" step="0.01" value={form.additionalPreferences.currentSavingsInterestPct ?? ""} onChange={(event) => setForm(current => ({ ...current, additionalPreferences: { ...current.additionalPreferences, currentSavingsInterestPct: numberValue(event.target.value) } }))} />
-        <Field label="Current monthly bank fee (CAD)" type="number" min="0" step="0.01" value={form.additionalPreferences.currentMonthlyBankFeeCad ?? ""} onChange={(event) => setForm(current => ({ ...current, additionalPreferences: { ...current.additionalPreferences, currentMonthlyBankFeeCad: numberValue(event.target.value) } }))} />
+        <Field label="Monthly banking fee that would be eliminated (CAD)" type="number" min="0" step="0.01" value={form.additionalPreferences.currentMonthlyBankFeeCad ?? ""} onChange={(event) => setForm(current => ({ ...current, additionalPreferences: { ...current.additionalPreferences, currentMonthlyBankFeeCad: numberValue(event.target.value) } }))} />
       </div>}
       <h3>Typical monthly spending</h3>
       <p className="section-copy">Rough estimates are fine. Enter only the categories you regularly use.</p>
