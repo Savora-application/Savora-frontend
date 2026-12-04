@@ -5,7 +5,7 @@ import { Button, Field, Logo, Notice } from "./components"
 import { MoneyMoment } from "./MoneyMoment"
 import type { AuthResult } from "./types"
 
-export default function Auth({ onAuthenticated }: { onAuthenticated: (result: AuthResult) => void }) {
+export default function Auth({ onAuthenticated, sessionNotice }: { onAuthenticated: (result: AuthResult) => void; sessionNotice?: string }) {
   const [mode, setMode] = useState<"login" | "register">("login")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -43,6 +43,7 @@ export default function Auth({ onAuthenticated }: { onAuthenticated: (result: Au
         <span className="mobile-logo"><Logo /></span>
         <div className="auth-heading"><span className="eyebrow">{mode === "login" ? "Welcome back" : "Get started"}</span><h2>{mode === "login" ? "Sign in to Savora" : "Create your account"}</h2><p>{mode === "login" ? "Welcome back." : "A few simple details are all you need."}</p></div>
         <div className="segmented"><button className={mode === "login" ? "active" : ""} onClick={() => { setMode("login"); setError("") }}>Sign in</button><button className={mode === "register" ? "active" : ""} onClick={() => { setMode("register"); setError("") }}>Create account</button></div>
+        {sessionNotice && !error && <Notice type="info">{sessionNotice}</Notice>}
         <form onSubmit={submit}>
           {error && <Notice>{error}</Notice>}
           <Field label="Email address" type="email" placeholder="you@example.com" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { ChevronDown, Compass, Gauge, LogOut, Menu, UserRound, WalletCards, X, Zap } from "lucide-react"
-import { api, ApiError } from "./api"
+import { api, SESSION_EXPIRED_EVENT } from "./api"
 import Auth from "./Auth"
 import { Logo } from "./components"
 import { AnalyzerView, Dashboard, DiscoverView, ProfileView, WalletView, type ViewProps } from "./Views"
@@ -23,20 +23,42 @@ export default function App() {
   const [page, setPage] = useState("dashboard")
   const [loading, setLoading] = useState(Boolean(token))
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [sessionNotice, setSessionNotice] = useState("")
 
-  const signOut = useCallback(async () => {
-    if (token) await api.logout(token).catch(() => undefined)
+  const clearSession = useCallback((expectedToken: string, expired = false) => {
+    if (localStorage.getItem(TOKEN_KEY) !== expectedToken) return
     localStorage.removeItem(TOKEN_KEY)
     setToken("")
     setUser(null)
     setProfile(null)
     setWallet([])
     setCards([])
-  }, [token])
+    setPage("dashboard")
+    setMobileOpen(false)
+    setLoading(false)
+    setSessionNotice(expired ? "Your session has ended. Please sign in again to continue. Your saved profile and cards are safe." : "")
+  }, [])
+
+  const signOut = useCallback(async () => {
+    if (!token) return
+    clearSession(token)
+    await api.logout(token).catch(() => undefined)
+  }, [token, clearSession])
+
+  useEffect(() => {
+    if (!token) return
+    const expire = (event: Event) => {
+      const rejectedToken = (event as CustomEvent<{ token: string }>).detail?.token
+      if (rejectedToken === token) clearSession(token, true)
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, expire)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire)
+  }, [token, clearSession])
 
   const refresh = useCallback(async () => {
     if (!token) return
     const [currentUser, currentProfile, currentWallet, currentCards] = await Promise.all([api.me(token), api.getProfile(token), api.wallet(token), api.cards(token)])
+    if (localStorage.getItem(TOKEN_KEY) !== token) return
     setUser(currentUser)
     setProfile(currentProfile)
     setWallet(currentWallet)
@@ -46,10 +68,11 @@ export default function App() {
   useEffect(() => {
     if (!token) { setLoading(false); return }
     setLoading(true)
-    refresh().catch((error) => { if (error instanceof ApiError && error.status === 401) signOut() }).finally(() => setLoading(false))
-  }, [token, refresh, signOut])
+    refresh().catch(() => undefined).finally(() => { if (localStorage.getItem(TOKEN_KEY) === token) setLoading(false) })
+  }, [token, refresh])
 
   function authenticated(result: AuthResult) {
+    setSessionNotice("")
     localStorage.setItem(TOKEN_KEY, result.token)
     setUser(result.user)
     setToken(result.token)
@@ -57,9 +80,9 @@ export default function App() {
 
   function navigate(nextPage: string) { setPage(nextPage); setMobileOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }) }
 
-  if (!token) return <Auth onAuthenticated={authenticated} />
+  if (!token) return <Auth onAuthenticated={authenticated} sessionNotice={sessionNotice} />
   if (!user && loading) return <div className="app-loader"><Logo /><span /></div>
-  if (!user) return <Auth onAuthenticated={authenticated} />
+  if (!user) return <Auth onAuthenticated={authenticated} sessionNotice={sessionNotice} />
 
   const props: ViewProps = { token, user, profile, wallet, cards, loading, refresh, navigate, onAccountDeleted: signOut }
   const views: Record<string, React.ReactNode> = {
