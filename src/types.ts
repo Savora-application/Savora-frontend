@@ -38,6 +38,7 @@ export type CreditCard = {
   baseRewardRate: number | string | null
   baseRewardRateType?: "CASHBACK_RATE" | "POINTS_PER_DOLLAR" | "MILES_PER_DOLLAR" | null
   rewardCurrency: string | null
+  rewardProgram?: { slug: string; name: string; rewardKind: string; pointValueCad: number | null; valuationMethod?: string | null; valuationSourceUrl?: string | null } | null
   foreignTransactionFee: number | string | null
   feeRebateRules?: Array<{ bankingPackage: { slug: string; name: string }; bankingPackageTier?: { code: string; name: string } | null }>
   issuerSlug?: string | null
