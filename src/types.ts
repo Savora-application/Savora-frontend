@@ -38,7 +38,10 @@ export type CreditCard = {
   baseRewardRate: number | string | null
   baseRewardRateType?: "CASHBACK_RATE" | "POINTS_PER_DOLLAR" | "MILES_PER_DOLLAR" | null
   rewardCurrency: string | null
+  rewardProgram?: { slug: string; name: string; rewardKind: string; pointValueCad: number | null; valuationMethod?: string | null; valuationSourceUrl?: string | null } | null
   foreignTransactionFee: number | string | null
+  feeRebateRules?: Array<{ bankingPackage: { slug: string; name: string }; bankingPackageTier?: { code: string; name: string } | null }>
+  issuerSlug?: string | null
   rewardRules: RewardRule[]
   benefits: CardBenefit[]
 }
@@ -51,7 +54,14 @@ export type WalletCard = {
   creditCard: CreditCard
 }
 
-export type SimpleBankRelationship = { hasAccount: boolean }
+export type SimpleBankRelationship = {
+  hasAccount: boolean
+  packageSlug?: string
+  maintainedDailyBalance?: number
+  combinedBalance?: number
+  eligibleBalance?: number
+  cardFeeRebateAvailable?: boolean
+}
 
 export type FinancialProfile = {
   id?: string
@@ -71,6 +81,7 @@ export type FinancialProfile = {
     travelsPerYear?: number
   }
   rewardPreferences: {
+    pointValuesCad?: Record<string, number>
     preferredRewardTypes?: Array<"cashback" | "points" | "miles" | "travel">
   }
   annualFeePreference: "none" | "low" | "any"
@@ -78,6 +89,7 @@ export type FinancialProfile = {
   additionalPreferences: {
     hasCostcoMembership?: boolean
     willingToSwitchBanks?: boolean
+    willingToUpgradeBankPackage?: boolean
     approximateSavingsCad?: number
     maxAnnualFeeCad?: number
     maxMaintainableBalanceCad?: number
@@ -116,6 +128,7 @@ export type Recommendation = {
   asOf?: string
   calculationVersion?: string
   rank: number
+  alreadyOwned?: boolean
   card: Pick<CreditCard, "id" | "name" | "issuer" | "network" | "cardType" | "applicationUrl" | "imageUrl">
   eligibility: "ELIGIBLE" | "INELIGIBLE" | "UNKNOWN"
   eligibilityReasons: string[] | null
